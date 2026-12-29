@@ -1,0 +1,30 @@
+name: Build Morphy
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip app source
+        run: |
+          if [ ! -f morphy-android.zip ]; then
+            echo "ERROR: morphy-android.zip не найден в репозитории!"
+            echo "Загрузите файл morphy-android.zip в корень репозитория."
+            exit 1
+          fi
+          unzip -o morphy-android.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build debug APK
+        run: gradle -p morphy assembleDebug --no-daemon --stacktrace
+      - name: Upload APK artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: morphy-apk
+          path: morphy/app/build/outputs/apk/debug/app-debug.apk
